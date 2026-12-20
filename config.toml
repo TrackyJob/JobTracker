@@ -1,0 +1,381 @@
+# job-searcher configuration. Secrets (Discord webhook, API keys) live in .env.
+
+[general]
+data_dir = "data"
+# Normal desktop browser user agent, sent to every source.
+user_agent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+dashboard_host = "127.0.0.1"
+dashboard_port = 8787
+
+# ---------------------------------------------------------------------------
+# Stage 1: cheap rule-based prefilter (runs on every job from every source).
+# Anything passing this goes to Stage 2 (Sonnet review against profile.md).
+# Keep it broad: Sonnet does the real fit judgment.
+# ---------------------------------------------------------------------------
+[match]
+# Title must match one of these (case-insensitive regex).
+title_include = [
+  '\bsoftware (engineer|developer|engineering)\b', '\bbackend\b', '\bback-end\b', '\bback end\b',
+  '\b(python|go|golang|java|rust|node(\.js)?|ruby|typescript) (engineer|developer)\b',
+  '\bapi (engineer|developer)\b', '\bapplication (engineer|developer)\b',
+]
+# Title must NOT match any of these: people-managers and non-engineering roles.
+title_exclude = [
+  '\bintern(ship)?\b', '\bnew grad', '\bapprentice', '\bstudent\b', '\bwerkstudent', '\btrainee\b',
+  '\bmanager\b', '\bdirector\b', '\bhead of\b', '\bvp\b', '\bvice president\b', '\bchief\b',
+  '\bsales\b', '\baccount (executive|manager)\b', '\brecruit', '\bmarketing\b',
+  '\bpre-?sales\b', '\bcustomer success\b', '\bhelp ?desk\b', '\bdesktop support\b',
+  '\btechnician\b', '\bteacher\b', '\binstructor\b', '\btrainer\b', '\bfield (service|engineer)\b',
+  '\b(electrical|mechanical|civil|hvac|rf|network cabling) ',
+  # "X Systems Engineer" / "X Platform Engineer" where X is a non-infrastructure domain
+  '\b(design|business|people|hr|hris|crm|salesforce|erp|netsuite|workday|sap|gtm|revenue|finance|financial|payroll|cx|commerce|embedded|firmware|hardware|cryogenic|avionics|propulsion|quality|manufacturing|controls|power|space|satellite|vehicle|robotics|audio|video|game|graphics|mobile|ios|android|frontend|front-end|ui|ux) (systems?|platform) (engineer|engineering|developer|administrator|architect)',
+  # the same domains written after the title: "Systems Engineer, Embedded Safety", "Platform Engineer - Firmware"
+  '\b(systems?|platform) (engineer|engineering|developer|architect)\b.*\b(embedded|firmware|hardware|avionics|propulsion|radar|rf|signal processing|safety|mechanical|electrical|vehicle|satellite|spacecraft|robotics|manufacturing|optical|photonics|medical device|automotive)\b',
+  '\b(radar|rf|optical|photonics|nuclear|aerospace|automotive|test|validation|verification) systems? engineer',
+  '\b(data|ml|ai|analytics) platform (engineer|developer)', '\bfull[- ]?stack\b', '\bfrontend\b', '\bfront-end\b',
+  '\bforward deployed\b', '\bsolutions? architect\b', '\bsales engineer\b',
+]
+require_remote = true
+# Only U.S.-eligible remote roles: drop remote jobs whose location names only non-U.S. places.
+us_only = true
+# Drop postings whose stated salary max is clearly below this (annual, USD). Put your real
+# preference in profile.md; the reviewer flags lower ranges as caveats.
+salary_hard_floor_usd = 70000
+salary_preferred_usd = 100000
+# A job counts as "newly posted" only if the source's own posting date is within this many hours.
+fresh_hours = 48
+# Reposts: same company + normalized title + location seen within this many days is a repost.
+repost_window_days = 120
+# Relayed listings (aggregators) whose description is shorter than this are treated as
+# snippets: the full posting is fetched (employer's copy, then the employer's ATS), and
+# if none is found the job is kept on the dashboard but not sent for AI review.
+min_description_chars = 800
+# Used only when Sonnet is disabled/unavailable (rule-based fallback alerts).
+fallback_require_aws = false
+
+# ---------------------------------------------------------------------------
+# Job-board reposters: "companies" on LinkedIn/Indeed/aggregators that are really another job
+# board or aggregator relisting someone else's opening. Their posts are dropped before review.
+# Sonnet also flags unknown ones, and those posters are added to a learned blocklist automatically
+# (see the Health tab events; remove with: sqlite3 data/jobs.db "delete from cursors where key='filter:learned_posters'").
+# ---------------------------------------------------------------------------
+[filter]
+block_companies = [
+  "Remote Hunter", "RemoteHunter", "Torrentify", "Torentify", "Talentify", "Lensa", "Jobgether", "Jobs via Dice", "Dice",
+  "Jobs via eFinancialCareers", "Hiring Cafe", "HiringCafe", "Remote Rocketship", "Jooble", "ZipRecruiter",
+  "Talent.com", "Joveo", "Wiraa", "Jobright.ai", "Jobright", "Get It Recruit", "SimplyHired", "CareerBuilder",
+  "Monster", "Glassdoor", "Ladders", "TheLadders", "Virtual Vocations", "FlexJobs", "Jobs for Humanity", "Built In",
+  "BuiltIn", "Working Nomads", "Dynamite Jobs", "Jobsora", "Careerjet", "JobLeads", "Recruit.net", "Nexxt",
+  "Jobilize", "WhatJobs", "Jobtome", "Remotive", "We Work Remotely", "Himalayas", "Jobicy", "RemoteOK", "Remote OK",
+  "Wellfound", "Otta", "Welcome to the Jungle", "Adzuna", "TalentHop", "Talent Hop",
+]
+# Regexes on the poster name (case-insensitive). Keep these specific: "torrent" alone would hit Tenstorrent.
+block_company_patterns = [
+  '^jobs? via\b', '\bjob ?board\b', '\bjobs? (network|portal|aggregator|marketplace|feed)\b',
+  '^remote ?(hunter|rocketship|jobs?|work|workers|hub)\b', '\bhiring ?cafe\b',
+]
+# Apply links pointing at any of these domains mean the listing is a relay to another board.
+block_domains = [
+  "remotehunter.com", "torrentify", "torentify", "talentify.io", "lensa.com", "jobgether.com", "dice.com", "efinancialcareers.",
+  "hiring.cafe", "remoterocketship.com", "jooble.org", "ziprecruiter.com", "talent.com", "joveo.com", "wiraa.com",
+  "jobright.ai", "getitrecruit", "simplyhired.com", "careerbuilder.com", "monster.com", "glassdoor.com",
+  "theladders.com", "virtualvocations.com", "flexjobs.com", "jobsforhumanity.com", "builtin.com",
+  "workingnomads.com", "dynamitejobs.com", "jobsora.com", "careerjet.", "jobleads.com", "recruit.net", "nexxt.com",
+  "jobilize.com", "whatjobs.com", "jobtome.com", "talenthop", "jometer.com",
+]
+
+# ---------------------------------------------------------------------------
+# Stage 2: AI reviews each fresh prefiltered job against profile.md.
+# ---------------------------------------------------------------------------
+[llm]
+enabled = true
+# "codex": run reviews through OpenAI's Codex CLI (`codex exec`) on your logged-in ChatGPT plan.
+# "cli":   run reviews through the Claude Code CLI (`claude -p`) on your logged-in Claude plan;
+#          they count against the plan's usage limits, shared with your interactive Claude Code use.
+# "api":   call the Anthropic API with ANTHROPIC_API_KEY (billed per token).
+backend = "cli"
+# With backend = "cli" or "codex": if a CLI call fails (usage limit hit, logged out...), review with
+# the Anthropic API key (using api_model) instead and retry the CLI after cli_pause_minutes.
+# false = wait and retry the CLI only (never spend Anthropic API credits).
+cli_fallback_to_api = false
+cli_pause_minutes = 15
+cli_timeout = 90
+model = "claude-sonnet-5-5"
+api_model = "claude-sonnet-5-5"
+effort = "medium"
+concurrency = 2
+max_reviews_per_hour = 150
+# Verdicts that trigger an immediate Discord alert / go in the digest's "conditional" section.
+alert_verdicts = ["strong", "good"]
+# A strong/good job whose remote_confidence (0-100, from the review) is below this goes to the
+# digest as "conditional" instead of an instant alert (and has its fit_score capped). 0 turns it off.
+min_remote_confidence = 80
+# Suppress Discord alerts for contract roles that list hourly pay rates (still kept in the DB).
+suppress_hourly_contract_alerts = true
+# Fit-score penalty applied to staffing-agency / third-party recruiter hires (still alerted and
+# shown, just scored lower than equivalent direct-hire company roles). 0 turns it off.
+agency_fit_penalty = 10
+digest_verdicts = ["conditional", "stretch"]
+# If reviews keep failing for this long, alert on rule-based matches (labelled "not AI-reviewed")
+# so nothing fresh is lost while the reviewer is unreachable.
+fallback_after_minutes = 45
+
+# ---------------------------------------------------------------------------
+# Stage 3 (optional): Tailor your resume for strong matches or on demand.
+# All toggles here can also be flipped live in the dashboard without restart.
+# ---------------------------------------------------------------------------
+[resume]
+enabled = true
+# Automatically tailor resumes for these verdicts (set to [] for button-only).
+auto_verdicts = ["strong"]
+# Attach the generated PDF directly to Discord alerts.
+attach_to_discord = true
+# Path to your verified resume bank (relative to data_dir, or absolute).
+bank_file = "resume_bank.json"
+timeout = 90
+# Optional second-pass English/phrasing polish via Antigravity CLI (`agy -p`).
+# Falls back cleanly to the Codex draft if agy isn't signed in or fails.
+polish_backend = "agy"      # "agy" | "none"
+polish_model = "gemini-4-neon"
+polish_effort = "medium"
+polish_timeout = 90
+profile_file = "profile.md"
+
+# ---------------------------------------------------------------------------
+# Poll cadence by tier (seconds). Tiers are recomputed after every poll.
+#   hot  = had a matching role in the last 120 days, or 5+ open engineering roles
+#   warm = has open jobs
+#   cold = empty board / no engineering roles
+# ---------------------------------------------------------------------------
+[tiers]
+hot = 1800
+warm = 3600
+cold = 21600
+gone_recheck = 2592000     # boards that 404'd: recheck every 30 days
+jitter = 0.15              # +/- fraction applied to every interval
+max_backoff = 86400        # cap for per-company exponential backoff on failures
+
+# Per-ATS overrides (multiplier on the tier interval). Keyword-search ATSes cost
+# several requests per poll, so they run a bit slower.
+[tiers.multiplier]
+workday = 2.0
+icims = 1.5
+smartrecruiters = 2.0
+rippling = 1.5
+
+# ---------------------------------------------------------------------------
+# Politeness: concurrency and minimum spacing between requests, per host group.
+# On 429s the spacing grows automatically (AIMD) and recovers slowly.
+# ---------------------------------------------------------------------------
+[hosts.default]
+concurrency = 2
+min_interval = 1.0
+
+[hosts.greenhouse]
+concurrency = 6
+min_interval = 0.15
+[hosts.lever]
+concurrency = 4
+min_interval = 0.3
+[hosts.ashby]
+concurrency = 4
+min_interval = 0.3
+[hosts.workable]
+concurrency = 2
+min_interval = 1.0
+[hosts.smartrecruiters]
+concurrency = 2
+min_interval = 0.8
+[hosts.recruitee]
+concurrency = 2
+min_interval = 0.8
+[hosts.breezy]
+concurrency = 2
+min_interval = 0.8
+[hosts.personio]
+concurrency = 2
+min_interval = 0.8
+[hosts.rippling]
+concurrency = 2
+min_interval = 0.8
+[hosts.workday]          # applies per tenant host; total workday concurrency capped below
+concurrency = 1
+min_interval = 2.0
+[hosts.commoncrawl]
+concurrency = 1
+min_interval = 6.0
+[hosts.hn]
+concurrency = 1
+min_interval = 1.0
+[hosts.web]              # company website scans (per site); total capped below
+concurrency = 1
+min_interval = 2.0
+[hosts.bamboohr]
+concurrency = 4
+min_interval = 0.25
+[hosts.icims]
+concurrency = 4
+min_interval = 0.35
+[hosts.workday_global]   # pacing shared by ALL Workday tenants (one company's infrastructure)
+concurrency = 6
+min_interval = 0.3
+[hosts.github]           # GitHub code search: 10 requests/minute
+concurrency = 1
+min_interval = 7.0
+[hosts.githubraw]
+concurrency = 2
+min_interval = 0.5
+[hosts.linkedin]          # logged-out guest endpoints; each request leaves from a fresh proxy IP
+concurrency = 1
+min_interval = 3.0
+[hosts.discord]
+concurrency = 1
+min_interval = 1.5
+
+[limits]
+workday_total_concurrency = 6
+web_total_concurrency = 4
+poll_total_concurrency = 48
+
+# ---------------------------------------------------------------------------
+# Discovery: continuously finding companies we don't know about yet.
+# ---------------------------------------------------------------------------
+[discovery]
+# How many recent Common Crawl crawls to mine for ATS board URLs (newest first).
+commoncrawl_crawls = 12
+# Candidate validation probes per hour (one probe = one small API request).
+probe_budget_per_hour = 900
+# Company-name -> slug-guess probes per hour (subset of the above).
+slug_guess_budget_per_hour = 300
+# Company website scans per hour (each scan = up to 3 page fetches).
+website_scan_budget_per_hour = 120
+# Re-check candidates that failed validation after this many days.
+invalid_recheck_days = 60
+# Seconds between runs of each discoverer.
+[discovery.intervals]
+commoncrawl = 60        # it keeps paging through crawls; each run fetches a few pages
+hn = 3600
+aggregators = 3600
+yc = 604800
+search = 21600
+github_lists = 86400     # re-pull curated GitHub lists daily (ETag, so unchanged files cost nothing)
+github_search = 120      # one GitHub code-search page per run (10 req/min limit); full sweep ~ daily
+dorks = 600              # one search-engine dork per run
+workable = 300           # one page of Workable's global search per run (company discovery)
+crtsh = 3600             # one ATS vendor per run; certificate transparency tenant lists
+
+# Search-engine dorks: one `site:<ats> <term>` query per run, rotating through every pair.
+[discovery.dorks]
+domains = ["jobs.lever.co", "job-boards.greenhouse.io", "jobs.ashbyhq.com", "myworkdayjobs.com",
+           "jobs.smartrecruiters.com", "apply.workable.com", "ats.rippling.com", "careers.icims.com"]
+terms = ["software engineer", "backend engineer", "python developer", "go developer"]
+
+# Certificate Transparency lists every subdomain that was ever issued a certificate, which for
+# multi-tenant ATSes is a list of their customers. Only vendors with a matching ATS adapter are
+# useful: their slugs can be validated and polled directly.
+[discovery.crtsh]
+vendors = ["breezy.hr", "recruitee.com", "icims.com", "myworkdayjobs.com"]
+
+# Curated lists maintained by other open-source job-search projects. kind:
+#   slugs  = JSON array of board slugs for `ats`
+#   text   = any file; every ATS board URL in it is harvested
+#   sites  = also queue every company website in it for a careers-page scan
+# Boards from these lists are added directly and their first poll is spread over `spread_hours`.
+# Third-party job sites (logged out). Available: linkedin, indeed, glassdoor, dice.
+# Off by default. These sites throttle and block automated traffic; making them work reliably
+# is left as an exercise for the reader.
+[discovery.boards]
+enabled = []
+queries = ["Software Engineer", "Backend Engineer", "Python Developer", "Go Developer", "API Engineer"]
+# Each job site runs ONE query per run, round-robin.
+# LinkedIn searches these on EVERY run, plus the next query from the rest of the list beside them.
+linkedin_always = ["Software Engineer"]
+linkedin_sweep_minutes = 10
+linkedin_deep_hours = 6
+# Indeed / Glassdoor (JobSpy): every search looks back this far.
+jobspy_window_hours = 72
+indeed_results_per_query = 100
+
+# ---------------------------------------------------------------------------
+# Optional outbound proxy. Set PROXY_URL=http://USER:PASS@HOST:PORT in .env, then list the
+# host groups that should use it. With PROXY_URL unset, everything goes direct.
+# ---------------------------------------------------------------------------
+[proxy]
+enabled = true
+groups = []                     # e.g. ["linkedin", "indeed"]
+# Seconds between runs per source when proxied (otherwise the source's own default).
+rotation_seconds = { linkedin = 600, indeed = 600, glassdoor = 600, dice = 600 }
+
+[discovery.github]
+spread_hours = 12
+search_enabled = true    # uses GITHUB_TOKEN from .env, or `gh auth token` if the gh CLI is logged in
+
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/greenhouse_companies.json"
+kind = "slugs"
+ats = "greenhouse"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/lever_companies.json"
+kind = "slugs"
+ats = "lever"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/ashby_companies.json"
+kind = "slugs"
+ats = "ashby"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/workday_companies.json"
+kind = "slugs"
+ats = "workday"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/bamboohr_companies.json"
+kind = "slugs"
+ats = "bamboohr"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/Riley-Dorrington/job-board-aggregator/main/data/icims_companies.json"
+kind = "slugs"
+ats = "icims"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/colophon-group/jobseek/main/apps/crawler/data/boards.csv"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/colophon-group/jobseek/main/apps/crawler/data/companies.csv"
+kind = "sites"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/career-ops-hq/career-ops/main/templates/portals.example.yml"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/vanshb03/New-Grad-2027/dev/.github/scripts/listings.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/crypto-jobs-fyi/crawler/HEAD/ai_companies.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/crypto-jobs-fyi/crawler/HEAD/crypto_companies.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/crypto-jobs-fyi/crawler/HEAD/fin_companies.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/crypto-jobs-fyi/crawler/HEAD/tech_companies.json"
+kind = "text"
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/remoteintech/remote-jobs/main/README.md"
+kind = "sites"
+priority = 6
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/yanirs/established-remote/master/README.md"
+kind = "sites"
+priority = 6
+[[discovery.github_lists]]
+url = "https://raw.githubusercontent.com/poteto/hiring-without-whiteboards/main/README.md"
+kind = "sites"
+priority = 3

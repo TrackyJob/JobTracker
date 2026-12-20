@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobTracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <!-- ============================ SIDEBAR RAIL ============================ -->
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="5" height="5" rx="1.5" fill="currentColor"/>
+            <rect x="9" y="2" width="5" height="5" rx="1.5" fill="currentColor" opacity="0.45"/>
+            <rect x="2" y="9" width="5" height="5" rx="1.5" fill="currentColor" opacity="0.45"/>
+            <rect x="9" y="9" width="5" height="5" rx="1.5" fill="#10b981"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">JobTracker</span>
+          <span class="brand-sub">Remote U.S. job watcher</span>
+        </div>
+      </div>
+      <button type="button" class="icon-btn mobile-only" id="sidebar-close" aria-label="Close navigation">✕</button>
+    </div>
+
+    <button type="button" class="health-banner" id="health-pill" title="Open System Health">
+      <span class="dot" id="sdot"></span>
+      <span class="health-banner-text" id="stext">connecting…</span>
+      <span class="health-banner-arrow" aria-hidden="true">›</span>
+    </button>
+
+    <button type="button" class="tracking-strip" id="tracking-strip" title="Every job posting the crawler has recorded · open Stats">
+      <span class="tracking-num" id="tracking-total">—</span>
+      <span class="tracking-lbl">jobs tracked</span>
+      <span class="tracking-open" id="tracking-open"></span>
+    </button>
+
+    <div class="sidebar-scroll">
+      <div class="nav-section">
+        <div class="nav-label">Inbox &amp; Views</div>
+        <div class="nav-list" id="views" role="tablist" aria-label="Job views">
+          <button type="button" class="nav-item on" data-v="alerts" role="tab" title="Unapplied alerted jobs from the last 24 hours">
+            <span class="nav-dot dot-strong"></span>
+            <span class="nav-title">Alerted (24h)</span>
+            <span class="nav-cnt" data-cnt="alerts"></span>
+          </button>
+          <button type="button" class="nav-item" data-v="holds" role="tab">
+            <span class="nav-dot dot-cond"></span>
+            <span class="nav-title">Holds &amp; Stretches</span>
+            <span class="nav-cnt" data-cnt="holds"></span>
+          </button>
+          <button type="button" class="nav-item" data-v="saved" role="tab">
+            <span class="nav-dot dot-saved"></span>
+            <span class="nav-title">Saved &amp; Applied</span>
+            <span class="nav-cnt" data-cnt="saved"></span>
+          </button>
+          <button type="button" class="nav-item" data-v="reviewed" role="tab">
+            <span class="nav-dot dot-good"></span>
+            <span class="nav-title">AI Reviewed</span>
+            <span class="nav-cnt" data-cnt="reviewed"></span>
+          </button>
+          <button type="button" class="nav-item" data-v="matches" role="tab">
+            <span class="nav-dot dot-muted"></span>
+            <span class="nav-title">Prefilter Matches</span>
+            <span class="nav-cnt" data-cnt="matches"></span>
+          </button>
+          <button type="button" class="nav-item" data-v="all" role="tab" title="Every target-role title, including ones that failed remote or freshness checks">
+            <span class="nav-dot dot-muted"></span>
+            <span class="nav-title">All Target Roles</span>
+            <span class="nav-cnt" data-cnt="all_open"></span>
+          </button>
+          <div class="nav-divider"></div>
+          <button type="button" class="nav-item nav-item-subtle" data-v="reposts" role="tab">
+            <span class="nav-title">Reposts</span>
+            <span class="nav-cnt" data-cnt="reposts"></span>
+          </button>
+          <button type="button" class="nav-item nav-item-subtle" data-v="hidden" role="tab">
+            <span class="nav-title">Hidden</span>
+            <span class="nav-cnt" data-cnt="hidden"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Crawler &amp; Ops</div>
+        <div class="nav-list" id="nav" role="tablist" aria-label="Sections">
+          <button type="button" class="nav-item" data-tab="companies" role="tab">
+            <span class="nav-ico" aria-hidden="true">⌘</span>
+            <span class="nav-title">Boards</span>
+            <span class="nav-cnt" id="nav-cos-cnt"></span>
+          </button>
+          <button type="button" class="nav-item" data-tab="discovery" role="tab">
+            <span class="nav-ico" aria-hidden="true">✦</span>
+            <span class="nav-title">Discovery</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="stats" role="tab">
+            <span class="nav-ico" aria-hidden="true">▤</span>
+            <span class="nav-title">Stats</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="health" role="tab">
+            <span class="nav-ico" aria-hidden="true">♡</span>
+            <span class="nav-title">Health</span>
+            <span class="nav-badge-dot" id="nav-health-dot" hidden></span>
+          </button>
+          <button type="button" class="nav-item" data-tab="live" role="tab">
+            <span class="nav-ico live-pulse-ico" aria-hidden="true">●</span>
+            <span class="nav-title">Live Stream</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="pulse-grid" id="sidebar-pulse" aria-label="24-hour activity"></div>
+      <div class="sidebar-tools">
+        <button type="button" class="tool-btn" id="refresh-btn" title="Refresh now (r)">
+          <span aria-hidden="true">↻</span><span>Refresh</span>
+        </button>
+        <button type="button" class="icon-btn" id="theme-btn" title="Theme: Auto" aria-label="Toggle theme">◐</button>
+        <button type="button" class="icon-btn" id="help-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <!-- ============================ MAIN WORKSPACE ============================ -->
+  <div class="main-wrap">
+    <header class="mobile-bar">
+      <button type="button" class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+      <span class="mobile-title" id="mobile-title">Alerted</span>
+      <button type="button" class="icon-btn" id="mobile-refresh" aria-label="Refresh">↻</button>
+    </header>
+
+    <main class="workspace">
+      <!-- ============================ JOBS SPLIT WORKSPACE ============================ -->
+      <section id="tab-jobs" class="jobs-split">
+        <div class="jobs-list-pane" id="jobs-list-pane">
+          <div class="list-header">
+            <div class="list-header-top">
+              <div class="list-title-wrap">
+                <h1 class="list-title" id="jobs-view-title">Alerted</h1>
+                <span class="list-count" id="jcount"></span>
+              </div>
+              <div class="list-header-actions">
+                <div class="sort-control" title="Sort jobs">
+                  <select id="jsort" aria-label="Sort jobs">
+                    <option value="posted">Posted</option>
+                    <option value="fit">Fit score</option>
+                    <option value="verdict">Verdict</option>
+                    <option value="salary">Salary</option>
+                    <option value="applicants">Applicants</option>
+                    <option value="first_seen">First seen</option>
+                    <option value="company">Company</option>
+                    <option value="title">Title</option>
+                  </select>
+                  <button type="button" class="sort-dir-btn" id="jsort-dir" title="Toggle sort direction" aria-label="Toggle sort direction">↓</button>
+                </div>
+                <button type="button" class="filter-toggle-btn" id="jfilters-btn" aria-expanded="false" aria-controls="jfilters-panel">
+                  <span>Filters</span>
+                  <span class="filter-badge" id="jfilters-badge" hidden>0</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="search-row">
+              <span class="search-ico" aria-hidden="true">⌕</span>
+              <input type="search" id="jq" placeholder="Search title, company, location, AWS… ( / )" autocomplete="off">
+            </div>
+
+            <div class="quick-pills" id="quick-pills" aria-label="Quick filters">
+              <button type="button" class="qpill" data-quick="days1">Last 24h</button>
+              <button type="button" class="qpill" data-quick="sal125">$125K+</button>
+              <button type="button" class="qpill" data-quick="aws">AWS</button>
+              <button type="button" class="qpill" data-quick="lt25">&lt;25 apps</button>
+              <button type="button" class="qpill" data-quick="hassal">Has salary</button>
+            </div>
+
+            <div class="filters-panel" id="jfilters-panel" hidden>
+              <div class="filters-grid">
+                <label class="field">
+                  <span>Verdict</span>
+                  <select id="jverdict">
+                    <option value="">All verdicts</option>
+                    <option value="strong">Strong</option>
+                    <option value="good">Good</option>
+                    <option value="conditional">Conditional</option>
+                    <option value="stretch">Stretch</option>
+                    <option value="reject">Reject</option>
+                    <option value="unreviewed">Unreviewed</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Level</span>
+                  <select id="jlevel">
+                    <option value="">All levels</option>
+                    <option value="junior">Junior</option>
+                    <option value="mid">Mid</option>
+                    <option value="senior">Senior</option>
+                    <option value="staff">Staff+</option>
+                    <option value="unspecified">Unspecified</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Source</span>
+                  <select id="jsource">
+                    <option value="">All sources</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Age</span>
+                  <select id="jdays">
+                    <option value="">Any age</option>
+                    <option value="1">Last 24h</option>
+                    <option value="2">Last 48h</option>
+                    <option value="7">Last 7d</option>
+                    <option value="14">Last 14d</option>
+                    <option value="30">Last 30d</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Min salary</span>
+                  <select id="jminsal">
+                    <option value="">Any salary</option>
+                    <option value="100000">$100K+</option>
+                    <option value="125000">$125K+</option>
+                    <option value="150000">$150K+</option>
+                    <option value="175000">$175K+</option>
+                    <option value="200000">$200K+</option>
+                    <option value="250000">$250K+</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Applicants</span>
+                  <select id="japps">
+                    <option value="">Any count</option>
+                    <option value="lt25">&lt; 25 applicants</option>
+                    <option value="under50">&lt; 50 applicants</option>
+                    <option value="under100">&lt; 100 applicants</option>
+                    <option value="25_99">25 – 99</option>
+                    <option value="100_199">100 – 199</option>
+                    <option value="200_plus">200+</option>
+                    <option value="any_known">Has count</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Work model</span>
+                  <select id="jworkctx">
+                    <option value="">All models</option>
+                    <option value="product_platform">Software Platform</option>
+                    <option value="consultancy">Consultancy</option>
+                    <option value="customer_facing">Customer-Facing</option>
+                    <option value="gov_contractor">Gov Contractor</option>
+                    <option value="enterprise_it">Enterprise IT</option>
+                  </select>
+                </label>
+              </div>
+              <div class="filters-checks">
+                <label class="chip-toggle"><input type="checkbox" id="jhassal"><span>Has salary</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jaws"><span>AWS only</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jremote"><span>Remote only</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jdirect"><span>Direct hire only</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jhourly"><span>Include hourly contracts</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jclosed"><span>Include closed</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="jsummaries" checked><span>AI blurbs</span></label>
+                <button type="button" class="btn btn-ghost btn-sm" id="jreset" hidden>Reset all</button>
+              </div>
+            </div>
+
+            <div class="active-filters" id="active-filters" hidden></div>
+          </div>
+
+          <div class="load-error" id="err-jobs" role="alert" hidden></div>
+
+          <div class="job-list-scroll" id="job-list-scroll">
+            <div class="job-list" id="jobs" role="listbox" aria-label="Jobs"></div>
+          </div>
+
+          <div class="pager compact-pager" id="jpager"></div>
+        </div>
+
+        <!-- Right-hand detail pane (always visible on wide screens; overlay on narrow/other tabs) -->
+        <div class="detail-backdrop" id="backdrop" hidden></div>
+        <aside class="jobs-detail-pane" id="drawer" aria-label="Job details">
+          <div class="detail-empty" id="detail-empty">
+            <div class="detail-empty-ico" aria-hidden="true">✦</div>
+            <div class="detail-empty-title">Select a job to inspect</div>
+            <div class="detail-empty-sub">Use <kbd>j</kbd> / <kbd>k</kbd> to step through roles, <kbd>s</kbd> to save, <kbd>a</kbd> to mark applied, <kbd>x</kbd> to hide.</div>
+          </div>
+          <div class="detail-shell" id="detail-shell" hidden>
+            <div class="detail-hd">
+              <div class="detail-hd-top">
+                <div class="detail-nav-controls">
+                  <button type="button" class="icon-btn detail-back" id="dclose" title="Close (Esc)" aria-label="Close">←</button>
+                  <button type="button" class="icon-btn" id="dprev" title="Previous job (k)" aria-label="Previous job">↑</button>
+                  <button type="button" class="icon-btn" id="dnext" title="Next job (j)" aria-label="Next job">↓</button>
+                  <span class="detail-pos" id="dpos"></span>
+                </div>
+                <div class="detail-id-chip" id="did"></div>
+              </div>
+              <div id="dh"></div>
+            </div>
+            <div class="detail-bd" id="db"></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ============================ COMPANIES TAB ============================ -->
+      <section id="tab-companies" class="page-scroll" hidden>
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <h1>Watched Boards</h1>
+              <p class="page-sub">Direct ATS company career boards polled continuously. Click any row to view its open roles.</p>
+            </div>
+            <span class="result-pill" id="ccount"></span>
+          </div>
+
+          <div class="panel toolbar-panel">
+            <div class="toolbar-row">
+              <div class="search-row compact-search">
+                <span class="search-ico" aria-hidden="true">⌕</span>
+                <input type="search" id="cq" placeholder="Search company, slug, discovery source…" autocomplete="off">
+              </div>
+              <select id="cats" aria-label="Filter by ATS"><option value="">All ATS</option></select>
+              <select id="ctier" aria-label="Filter by tier">
+                <option value="">All tiers</option>
+                <option value="hot">Hot</option>
+                <option value="warm">Warm</option>
+                <option value="cold">Cold</option>
+              </select>
+              <select id="cstatus" aria-label="Filter by status">
+                <option value="">Any status</option>
+                <option value="active">Active</option>
+                <option value="erroring">Erroring</option>
+                <option value="gone">Gone</option>
+              </select>
+              <label class="chip-toggle"><input type="checkbox" id="cmatches"><span>Has matches</span></label>
+              <label class="chip-toggle"><input type="checkbox" id="cfailing"><span>Failing</span></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="creset" hidden>Reset</button>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="load-error" id="err-cos" role="alert" hidden></div>
+            <div class="table-wrap">
+              <table class="data-table companies-table" id="cos-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-csort="name">Company</th>
+                    <th class="sortable" data-csort="ats">ATS</th>
+                    <th class="sortable" data-csort="tier">Tier</th>
+                    <th class="sortable" data-csort="status">Status</th>
+                    <th class="sortable num" data-csort="jobs">Open</th>
+                    <th class="sortable num" data-csort="eng">Eng</th>
+                    <th class="sortable num" data-csort="matches">Matches</th>
+                    <th class="sortable num" data-csort="errors">Fails</th>
+                    <th class="sortable num" data-csort="last_poll">Last OK</th>
+                    <th class="sortable num" data-csort="next">Next Poll</th>
+                    <th class="sortable" data-csort="via">Found Via</th>
+                    <th class="sortable num" data-csort="discovered">Discovered</th>
+                  </tr>
+                </thead>
+                <tbody id="cos"></tbody>
+              </table>
+            </div>
+            <div class="pager" id="cpager"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ DISCOVERY TAB ============================ -->
+      <section id="tab-discovery" class="page-scroll" hidden>
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <h1>Discovery Engine</h1>
+              <p class="page-sub">How new company job boards are found across Common Crawl, GitHub, HN, aggregators, and search dorks.</p>
+            </div>
+          </div>
+
+          <div class="load-error load-error-card" id="err-discovery" role="alert" hidden></div>
+
+          <div class="panel add-board-panel">
+            <div class="panel-hd">
+              <h3>Add a job board</h3>
+              <span class="panel-sub">Paste any careers page or ATS link — detected and queued automatically</span>
+            </div>
+            <form class="add-board-form" id="addform">
+              <input id="addurl" type="text" placeholder="https://jobs.ashbyhq.com/acme or https://boards.greenhouse.io/company" autocomplete="off">
+              <button type="submit" class="btn btn-primary" id="addbtn">Add board</button>
+              <span id="addres" class="sub"></span>
+            </form>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>New boards per day</h3><span class="panel-sub" id="perday-sum">last 14 days</span></div>
+              <div class="chart-bars" id="perday"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Discovery pipeline</h3><span class="panel-sub">queues &amp; Common Crawl</span></div>
+              <div class="panel-bd" id="pipe"></div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>Boards by source</h3><span class="panel-sub" id="byvia-sum"></span></div>
+              <div class="panel-bd" id="byvia"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Job feeds &amp; aggregators</h3><span class="panel-sub">click header to sort</span></div>
+              <div class="table-wrap">
+                <table class="data-table compact" id="aggs-table">
+                  <thead>
+                    <tr>
+                      <th class="sortable" data-lsort="name">Feed</th>
+                      <th class="sortable num" data-lsort="last_jobs">Jobs</th>
+                      <th class="sortable num" data-lsort="last_new">New</th>
+                      <th class="sortable num" data-lsort="last_found">Boards</th>
+                      <th class="sortable num" data-lsort="at">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="aggs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd">
+              <h3>GitHub lists</h3>
+              <span class="panel-sub" id="ghsum"></span>
+            </div>
+            <div class="table-toolbar">
+              <input type="search" id="ghq" placeholder="Filter GitHub lists…" autocomplete="off">
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="ghlists-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-lsort="repo">Repository / List</th>
+                    <th class="sortable" data-lsort="kind">Kind</th>
+                    <th class="sortable num" data-lsort="boards">Boards</th>
+                    <th class="sortable num" data-lsort="added">Added</th>
+                    <th class="sortable num" data-lsort="sites">Sites</th>
+                    <th class="sortable num" data-lsort="names">Names</th>
+                    <th class="sortable num" data-lsort="at">Checked</th>
+                  </tr>
+                </thead>
+                <tbody id="ghlists"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd">
+              <h3>Recently discovered boards</h3>
+              <span class="panel-sub">latest 60 · click column header to sort</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="recent-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-lsort="name">Company</th>
+                    <th class="sortable" data-lsort="ats">ATS</th>
+                    <th class="sortable" data-lsort="tier">Tier</th>
+                    <th class="sortable" data-lsort="discovered_via">Found Via</th>
+                    <th class="sortable num" data-lsort="discovered_at">When</th>
+                    <th class="sortable num" data-lsort="job_count">Open</th>
+                    <th class="sortable num" data-lsort="match_count">Matches</th>
+                  </tr>
+                </thead>
+                <tbody id="recent"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ HEALTH TAB ============================ -->
+      <section id="tab-stats" class="page-scroll" hidden>
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <h1>Stats</h1>
+              <p class="page-sub" id="stats-sub">What the crawler found, and what the AI made of it.</p>
+            </div>
+            <div class="seg" id="stats-range" role="radiogroup" aria-label="Time range">
+              <button type="button" data-days="7" role="radio">7d</button>
+              <button type="button" data-days="30" role="radio">30d</button>
+              <button type="button" data-days="90" role="radio">90d</button>
+              <button type="button" data-days="0" role="radio">All</button>
+            </div>
+          </div>
+
+          <div class="load-error load-error-card" id="err-stats" role="alert" hidden></div>
+
+          <div class="stat-tiles" id="stats-tiles"></div>
+
+          <div class="panel">
+            <div class="panel-hd"><h3>Pipeline</h3><span class="panel-sub">jobs first seen in this range · bar = share kept from the stage above</span></div>
+            <div class="panel-bd" id="stats-funnel"></div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>Jobs found per day</h3><span class="panel-sub" id="stats-found-sub">new postings recorded</span></div>
+              <div class="panel-bd viz" id="stats-found"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Matches, AI reviews &amp; Discord alerts per day</h3></div>
+              <div class="panel-bd viz" id="stats-flow"></div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>AI verdicts</h3><span class="panel-sub" id="stats-verdict-sub"></span></div>
+              <div class="panel-bd" id="stats-verdicts"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Fit score distribution</h3><span class="panel-sub">AI fit score, 0–100</span></div>
+              <div class="panel-bd viz" id="stats-scores"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd"><h3>By source</h3><span class="panel-sub">hit rate = good or strong ÷ AI reviewed</span></div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="stats-sources">
+                <thead><tr>
+                  <th>Source</th><th class="num">Found</th><th class="num">Target roles</th><th class="num">Matches</th>
+                  <th class="num">AI reviewed</th><th class="num">Good+</th><th class="num">Hit rate</th><th class="num" title="Posted to Discord">Alerted</th><th class="num">Applied</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>Top companies</h3><span class="panel-sub">most good or strong verdicts</span></div>
+              <div class="table-wrap">
+                <table class="data-table compact" id="stats-companies">
+                  <thead><tr><th>Company</th><th class="num">Good+</th><th class="num">Strong</th><th class="num">Best score</th><th class="num">Applied</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="stats-col">
+              <div class="panel">
+                <div class="panel-hd"><h3>AI reviewers</h3><span class="panel-sub">by model and backend</span></div>
+                <div class="table-wrap">
+                  <table class="data-table compact" id="stats-models">
+                    <thead><tr><th>Model</th><th>Backend</th><th class="num">Reviews</th><th class="num">Good+</th><th class="num">Avg time</th><th class="num">List cost</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-hd"><h3>Boards by ATS</h3><span class="panel-sub" id="stats-boards-sub"></span></div>
+                <div class="panel-bd" id="stats-boards"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stats-tip" id="stats-tip" hidden></div>
+      </section>
+
+      <section id="tab-health" class="page-scroll" hidden>
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <h1>System Health</h1>
+              <p class="page-sub">Crawler loops, job-site feeds, AI reviewer, proxy usage, and error telemetry.</p>
+            </div>
+          </div>
+
+          <div class="load-error load-error-card" id="err-health" role="alert" hidden></div>
+
+          <div class="panel">
+            <div class="panel-hd">
+              <h3>Resume Tailoring</h3>
+              <span class="panel-sub" id="resume-status-sub">tailored 1-page PDFs from resume_bank.json</span>
+            </div>
+            <div class="panel-bd resume-settings-bar" id="resume-settings"></div>
+          </div>
+
+          <div class="grid3">
+            <div class="panel">
+              <div class="panel-hd"><h3>AI Reviewer</h3></div>
+              <div class="panel-bd" id="llm"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Proxy Pool</h3></div>
+              <div class="panel-bd" id="proxy"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Notifications</h3><span class="panel-sub">Discord &amp; digests</span></div>
+              <div class="panel-bd" id="notif"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd"><h3>Job sites</h3><span class="panel-sub" id="sources-sum">LinkedIn, Indeed, Dice…</span></div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="sources-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-lsort="name">Site</th>
+                    <th class="sortable" data-lsort="status_rank">Status</th>
+                    <th class="sortable" data-lsort="route">Route</th>
+                    <th class="sortable num" data-lsort="last_run">Last run</th>
+                    <th class="sortable num" data-lsort="next_run">Next</th>
+                    <th class="sortable" data-lsort="query">Current search</th>
+                    <th class="sortable num" data-lsort="last_jobs">Jobs / new / boards</th>
+                    <th class="sortable num" data-lsort="throttled">Throttled</th>
+                    <th>Last error</th>
+                  </tr>
+                </thead>
+                <tbody id="sources"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>Polls per hour</h3><span class="panel-sub" id="hourly-sum">last 24h</span></div>
+              <div class="chart-bars" id="hourly"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Service loops</h3><span class="panel-sub">heartbeats</span></div>
+              <div class="table-wrap hb-wrap">
+                <table class="data-table compact hb-table"><tbody id="hb"></tbody></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="panel">
+              <div class="panel-hd"><h3>Per-ATS (24h)</h3><span class="panel-sub">click header to sort</span></div>
+              <div class="table-wrap">
+                <table class="data-table compact" id="pstats-table">
+                  <thead>
+                    <tr>
+                      <th class="sortable" data-lsort="ats">ATS</th>
+                      <th class="sortable num" data-lsort="ok">OK</th>
+                      <th class="sortable num" data-lsort="nm">304</th>
+                      <th class="sortable num" data-lsort="errors">Errors</th>
+                      <th class="sortable num" data-lsort="err_rate">Err %</th>
+                      <th class="sortable num" data-lsort="gone">Gone</th>
+                      <th class="sortable num" data-lsort="new_jobs">New jobs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pstats"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><h3>Hosts</h3><span class="panel-sub">rate &amp; circuit state</span></div>
+              <div class="table-toolbar">
+                <input type="search" id="hostq" placeholder="Filter host…" autocomplete="off">
+                <label class="chip-toggle"><input type="checkbox" id="hostopen"><span>Open circuits only</span></label>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact" id="hosts-table">
+                  <thead>
+                    <tr>
+                      <th class="sortable" data-lsort="host">Host</th>
+                      <th class="sortable num" data-lsort="interval">Spacing</th>
+                      <th class="sortable" data-lsort="circuit">Circuit</th>
+                      <th class="sortable num" data-lsort="requests">Req</th>
+                      <th class="sortable num" data-lsort="errors">Err</th>
+                      <th class="sortable num" data-lsort="throttled">429</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hosts"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd"><h3>Failing boards</h3><span class="panel-sub" id="failing-sum"></span></div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="failing-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-lsort="slug">Board</th>
+                    <th class="sortable num" data-lsort="consecutive_failures">Fails</th>
+                    <th class="sortable" data-lsort="last_error">Last error</th>
+                    <th class="sortable num" data-lsort="next_poll_at">Next retry</th>
+                  </tr>
+                </thead>
+                <tbody id="failing"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hd"><h3>Event log</h3><span class="panel-sub" id="events-sum">latest 150</span></div>
+            <div class="table-toolbar">
+              <input type="search" id="evq" placeholder="Filter events…" autocomplete="off">
+              <select id="evlevel" aria-label="Event level">
+                <option value="">All levels</option>
+                <option value="error">Error</option>
+                <option value="warn">Warn</option>
+                <option value="info">Info</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" id="events-table">
+                <thead>
+                  <tr>
+                    <th class="sortable num" data-lsort="at">Time</th>
+                    <th class="sortable" data-lsort="level">Level</th>
+                    <th class="sortable" data-lsort="kind">Kind</th>
+                    <th class="sortable" data-lsort="message">Message</th>
+                  </tr>
+                </thead>
+                <tbody id="events"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ LIVE TAB ============================ -->
+      <section id="tab-live" class="live-view" hidden>
+        <div class="load-error load-error-card" id="err-live" role="alert" hidden></div>
+        <div class="live-stats" id="live-stats"></div>
+        <div class="panel live-panel">
+          <div class="panel-hd">
+            <h3><span class="live-dot" id="live-dot"></span>Live activity</h3>
+            <span class="panel-sub" id="live-sum">connecting…</span>
+          </div>
+          <div class="table-toolbar">
+            <input type="search" id="lq" placeholder="Filter (company, title, ats…)" autocomplete="off">
+            <div class="live-kinds" id="live-kinds"></div>
+            <label class="chip-toggle"><input type="checkbox" id="lquiet" checked><span>Hide 304</span></label>
+            <label class="chip-toggle"><input type="checkbox" id="lproblems"><span>Problems only</span></label>
+            <label class="chip-toggle"><input type="checkbox" id="lfollow" checked><span>Follow</span></label>
+            <button type="button" class="btn btn-sm" id="lpause">Pause</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="lclear">Clear</button>
+          </div>
+          <div class="live-log" id="live-log" role="log" aria-live="off"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============================ RESUME PREVIEW & EDIT MODAL ============================ -->
+<div class="modal-backdrop" id="resume-modal" hidden>
+  <div class="modal resume-modal" role="dialog" aria-modal="true" aria-label="Tailored resume preview and editor">
+    <div class="modal-hd">
+      <div class="rm-hd-meta">
+        <h3 id="rm-title">Tailored Resume</h3>
+        <span class="sub" id="rm-sub"></span>
+      </div>
+      <div class="rm-hd-actions">
+        <a class="btn btn-sm" id="rm-open" href="#" target="_blank" rel="noopener">Open tab ↗</a>
+        <a class="btn btn-sm btn-primary" id="rm-download" href="#">↓ Download PDF</a>
+        <button type="button" class="icon-btn" id="rm-close" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="rm-body">
+      <div class="rm-preview-pane">
+        <iframe id="rm-iframe" title="Tailored resume PDF preview"></iframe>
+      </div>
+      <div class="rm-edit-pane">
+        <div class="rm-section">
+          <div class="rm-section-hd">
+            <h4>Edit with AI</h4>
+            <span class="sub" id="rm-rev"></span>
+          </div>
+          <textarea id="rm-notes" rows="5" placeholder="Describe edits to make… e.g. 'Make bullet 2 punchier, emphasize EKS networking over EC2 patching, drop Cursor mention'"></textarea>
+          <div class="rm-controls">
+            <select id="rm-backend" aria-label="Model for edit">
+              <option value="agy">Gemini 4 Neon (agy)</option>
+              <option value="codex">Codex (gpt-6.2-sol)</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="rm-apply">Apply edits</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="rm-retailor" title="Re-generate from scratch using the job description">↻ Re-tailor</button>
+          </div>
+          <div id="rm-status" class="rm-status" hidden></div>
+        </div>
+        <div class="rm-section" id="rm-details"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ KEYBOARD HELP MODAL ============================ -->
+<div class="modal-backdrop" id="help-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="modal-hd">
+      <h3>Keyboard shortcuts</h3>
+      <button type="button" class="icon-btn" id="help-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-bd shortcuts-grid">
+      <div><kbd>j</kbd> / <kbd>↓</kbd></div><div>Next job</div>
+      <div><kbd>k</kbd> / <kbd>↑</kbd></div><div>Previous job</div>
+      <div><kbd>Enter</kbd> / <kbd>o</kbd></div><div>Inspect focused job</div>
+      <div><kbd>Shift</kbd>+<kbd>O</kbd></div><div>Open job posting in new tab</div>
+      <div><kbd>s</kbd></div><div>Toggle Save on active job</div>
+      <div><kbd>a</kbd></div><div>Toggle Applied on active job</div>
+      <div><kbd>x</kbd></div><div>Hide active job &amp; advance</div>
+      <div><kbd>f</kbd></div><div>Toggle advanced filters</div>
+      <div><kbd>/</kbd></div><div>Focus search box</div>
+      <div><kbd>r</kbd></div><div>Refresh current view</div>
+      <div><kbd>Esc</kbd></div><div>Close overlay or blur input</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
